@@ -1,0 +1,641 @@
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NoxVoid | Gothic Gamer</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700;900&family=Inter:wght@300;400;500&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/three@0.132.2/build/three.min.js"></script>
+</head>
+<body>
+    <div class="container">
+        <canvas id="bgCanvas"></canvas>
+        <div class="vignette"></div>
+        <div class="grain"></div>
+        <div class="ambient-light"></div>
+        <div class="floating-symbols">
+            <span>❄</span><span>♞</span><span>⚔</span><span>♛</span><span>✟</span>
+        </div>
+        
+        <main class="main-card">
+            <div class="glitch-overlay"></div>
+            
+            <div class="profile-header">
+                <h1 class="gamertag">Nox<span class="void">Void</span></h1>
+                <div class="quote">"In the silence of snow, even shadows whisper."</div>
+            </div>
+            
+            <div class="content-row">
+                <div class="bio-section">
+                    <div class="bio">Nocturnal gamer & aesthetic archivist.<br>Forever chasing the perfect atmosphere.</div>
+                    
+                    <div class="game-tags">
+                        <span class="game-tag"><i class="fas fa-skull"></i> Soulsborne</span>
+                        <span class="game-tag"><i class="fas fa-ghost"></i> Horror</span>
+                        <span class="game-tag"><i class="fas fa-moon"></i> Gothic</span>
+                        <span class="game-tag"><i class="fas fa-dragon"></i> RPG</span>
+                    </div>
+                </div>
+                
+                <div class="social-section">
+                    <div class="social-links">
+                        <a href="#" class="social-icon" title="Discord Profile">
+                            <i class="fab fa-discord"></i>
+                        </a>
+                        <a href="#" class="social-icon" title="Instagram">
+                            <i class="fab fa-instagram"></i>
+                        </a>
+                        <a href="#" class="social-icon" title="Discord Server">
+                            <i class="fas fa-users"></i>
+                        </a>
+                        <a href="#" class="social-icon" title="Steam">
+                            <i class="fab fa-steam"></i>
+                        </a>
+                        <a href="#" class="social-icon" title="Spotify">
+                            <i class="fab fa-spotify"></i>
+                        </a>
+                    </div>
+                    
+                    <div class="music-player">
+                        <div class="track-info">
+                            <span class="track-title">Dark Ambient Snowfall</span>
+                            <span class="track-artist">Void Symphony</span>
+                        </div>
+                        <div class="player-controls">
+                            <button class="control-btn" id="playBtn">
+                                <i class="fas fa-pause"></i>
+                            </button>
+                            <div class="volume-container">
+                                <i class="fas fa-volume-up volume-icon"></i>
+                                <input type="range" min="0" max="100" value="70" class="volume-slider" id="volumeSlider">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+        
+        <div class="cursor-glow"></div>
+        <audio id="bgMusic" loop autoplay>
+            <source src="https://assets.mixkit.co/music/preview/mixkit-dark-ambient-snowfall-1155.mp3" type="audio/mpeg">
+        </audio>
+    </div>
+
+    <script>
+        // Background Music Controls
+        const bgMusic = document.getElementById('bgMusic');
+        const playBtn = document.getElementById('playBtn');
+        const volumeSlider = document.getElementById('volumeSlider');
+        
+        bgMusic.volume = volumeSlider.value / 100;
+        
+        playBtn.addEventListener('click', () => {
+            if (bgMusic.paused) {
+                bgMusic.play();
+                playBtn.innerHTML = '<i class="fas fa-pause"></i>';
+            } else {
+                bgMusic.pause();
+                playBtn.innerHTML = '<i class="fas fa-play"></i>';
+            }
+        });
+        
+        volumeSlider.addEventListener('input', () => {
+            bgMusic.volume = volumeSlider.value / 100;
+        });
+        
+        // Cursor Glow Effect
+        document.addEventListener('mousemove', (e) => {
+            const cursor = document.querySelector('.cursor-glow');
+            cursor.style.left = e.clientX + 'px';
+            cursor.style.top = e.clientY + 'px';
+        });
+        
+        // Floating Symbols Animation
+        const symbols = document.querySelectorAll('.floating-symbols span');
+        symbols.forEach((symbol, index) => {
+            symbol.style.animationDelay = `${index * 1.5}s`;
+        });
+        
+        // Glitch Effect
+        setInterval(() => {
+            const glitch = document.querySelector('.glitch-overlay');
+            glitch.style.opacity = '0.03';
+            setTimeout(() => {
+                glitch.style.opacity = '0';
+            }, 100);
+        }, 8000);
+        
+        // Three.js Snow Background
+        let scene, camera, renderer, particles;
+        
+        function initSnow() {
+            scene = new THREE.Scene();
+            camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+            
+            renderer = new THREE.WebGLRenderer({
+                canvas: document.getElementById('bgCanvas'),
+                alpha: true,
+                antialias: true
+            });
+            
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+            
+            camera.position.z = 5;
+            
+            // Create snow particles
+            const particleCount = 800;
+            const particlesGeometry = new THREE.BufferGeometry();
+            const positions = new Float32Array(particleCount * 3);
+            
+            for (let i = 0; i < particleCount * 3; i += 3) {
+                positions[i] = (Math.random() - 0.5) * 50;
+                positions[i + 1] = Math.random() * 30 - 10;
+                positions[i + 2] = (Math.random() - 0.5) * 20;
+            }
+            
+            particlesGeometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+            
+            const particlesMaterial = new THREE.PointsMaterial({
+                size: 0.1,
+                color: 0xffffff,
+                transparent: true,
+                opacity: 0.8,
+            });
+            
+            particles = new THREE.Points(particlesGeometry, particlesMaterial);
+            scene.add(particles);
+            
+            animateSnow();
+        }
+        
+        function animateSnow() {
+            requestAnimationFrame(animateSnow);
+            
+            // Move particles downward
+            const positions = particles.geometry.attributes.position.array;
+            for (let i = 1; i < positions.length; i += 3) {
+                positions[i] -= 0.02;
+                if (positions[i] < -10) {
+                    positions[i] = 20;
+                }
+            }
+            
+            particles.geometry.attributes.position.needsUpdate = true;
+            renderer.render(scene, camera);
+        }
+        
+        function onWindowResize() {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        }
+        
+        window.addEventListener('resize', onWindowResize);
+        
+        // Initialize when page loads
+        window.addEventListener('load', () => {
+            initSnow();
+            // Try autoplay with user interaction fallback
+            document.body.addEventListener('click', () => {
+                if (bgMusic.paused) {
+                    bgMusic.play().catch(e => console.log("Autoplay prevented"));
+                }
+            }, { once: true });
+        });
+    </script>
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Inter', sans-serif;
+            background: #0a0a0f;
+            color: #e0e0e0;
+            overflow: hidden;
+            height: 100vh;
+            width: 100vw;
+        }
+        
+        .container {
+            width: 100%;
+            height: 100%;
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+        
+        #bgCanvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 1;
+            opacity: 0.3;
+        }
+        
+        .vignette {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 2;
+            background: radial-gradient(circle at center, transparent 40%, rgba(0,0,0,0.8) 100%);
+            pointer-events: none;
+        }
+        
+        .grain {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 3;
+            opacity: 0.03;
+            background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E");
+            pointer-events: none;
+        }
+        
+        .ambient-light {
+            position: fixed;
+            top: 0;
+            right: 0;
+            width: 300px;
+            height: 300px;
+            background: radial-gradient(circle, rgba(255, 0, 60, 0.08) 0%, transparent 70%);
+            filter: blur(40px);
+            z-index: 2;
+            pointer-events: none;
+        }
+        
+        .floating-symbols {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 2;
+            pointer-events: none;
+        }
+        
+        .floating-symbols span {
+            position: absolute;
+            color: rgba(255, 255, 255, 0.15);
+            font-size: 20px;
+            animation: float 15s infinite linear;
+        }
+        
+        .floating-symbols span:nth-child(1) { left: 10%; top: 15%; }
+        .floating-symbols span:nth-child(2) { left: 85%; top: 25%; }
+        .floating-symbols span:nth-child(3) { left: 15%; top: 80%; }
+        .floating-symbols span:nth-child(4) { left: 80%; top: 70%; }
+        .floating-symbols span:nth-child(5) { left: 50%; top: 40%; }
+        
+        @keyframes float {
+            0% { transform: translateY(0) rotate(0deg); }
+            100% { transform: translateY(-100vh) rotate(360deg); }
+        }
+        
+        .main-card {
+            position: relative;
+            z-index: 10;
+            width: 90%;
+            max-width: 900px;
+            background: rgba(15, 10, 20, 0.7);
+            backdrop-filter: blur(12px);
+            border-radius: 20px;
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            padding: 30px;
+            box-shadow: 
+                0 20px 40px rgba(0, 0, 0, 0.5),
+                0 0 0 1px rgba(255, 0, 60, 0.1),
+                inset 0 0 20px rgba(0, 0, 0, 0.5);
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+        
+        .profile-header {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            text-align: center;
+            gap: 10px;
+        }
+        
+        .content-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 30px;
+        }
+        
+        .bio-section {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            flex: 1;
+        }
+        
+        .social-section {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            align-items: center;
+            flex: 1;
+        }
+        
+        .glitch-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent 50%, rgba(255,0,60,0.03) 50%);
+            background-size: 10px 10px;
+            z-index: 1;
+            opacity: 0;
+            transition: opacity 0.1s;
+            pointer-events: none;
+        }
+        
+        .gamertag {
+            font-family: 'Cinzel Decorative', serif;
+            font-size: 3rem;
+            font-weight: 900;
+            color: #fff;
+            text-shadow: 
+                0 0 10px rgba(255, 0, 60, 0.5),
+                0 0 20px rgba(255, 0, 60, 0.3),
+                0 0 30px rgba(255, 0, 60, 0.2);
+            letter-spacing: 2px;
+        }
+        
+        .gamertag .void {
+            color: #ff003c;
+        }
+        
+        .quote {
+            font-size: 1rem;
+            font-weight: 300;
+            font-style: italic;
+            color: #aaa;
+            padding: 5px 15px;
+            border-left: 2px solid rgba(255, 0, 60, 0.3);
+            max-width: 100%;
+            line-height: 1.5;
+        }
+        
+        .bio {
+            font-size: 0.9rem;
+            color: #ccc;
+            line-height: 1.6;
+            max-width: 100%;
+        }
+        
+        .game-tags {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+        
+        .game-tag {
+            background: rgba(255, 0, 60, 0.1);
+            border: 1px solid rgba(255, 0, 60, 0.2);
+            border-radius: 15px;
+            padding: 6px 12px;
+            font-size: 0.8rem;
+            color: #ff99aa;
+            transition: all 0.3s ease;
+        }
+        
+        .game-tag:hover {
+            background: rgba(255, 0, 60, 0.2);
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(255, 0, 60, 0.2);
+        }
+        
+        .game-tag i {
+            margin-right: 5px;
+        }
+        
+        .social-links {
+            display: flex;
+            gap: 15px;
+        }
+        
+        .social-icon {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #ccc;
+            font-size: 1.1rem;
+            text-decoration: none;
+            transition: all 0.3s ease;
+        }
+        
+        .social-icon:hover {
+            background: rgba(255, 0, 60, 0.2);
+            color: #fff;
+            transform: translateY(-3px);
+            box-shadow: 0 0 15px rgba(255, 0, 60, 0.4);
+            border-color: rgba(255, 0, 60, 0.5);
+        }
+        
+        .music-player {
+            width: 100%;
+            max-width: 250px;
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 15px;
+            padding: 12px 15px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border: 1px solid rgba(255, 255, 255, 0.05);
+        }
+        
+        .track-info {
+            text-align: left;
+            flex: 1;
+        }
+        
+        .track-title {
+            display: block;
+            font-size: 0.8rem;
+            color: #fff;
+            font-weight: 500;
+        }
+        
+        .track-artist {
+            display: block;
+            font-size: 0.7rem;
+            color: #aaa;
+            margin-top: 2px;
+        }
+        
+        .player-controls {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .control-btn {
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            background: rgba(255, 0, 60, 0.2);
+            border: 1px solid rgba(255, 0, 60, 0.3);
+            color: #fff;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.9rem;
+            transition: all 0.3s ease;
+        }
+        
+        .control-btn:hover {
+            background: rgba(255, 0, 60, 0.4);
+            transform: scale(1.05);
+        }
+        
+        .volume-container {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+        
+        .volume-icon {
+            color: #aaa;
+            font-size: 0.8rem;
+        }
+        
+        .volume-slider {
+            width: 60px;
+            height: 3px;
+            -webkit-appearance: none;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 2px;
+            outline: none;
+        }
+        
+        .volume-slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background: #ff003c;
+            cursor: pointer;
+        }
+        
+        .cursor-glow {
+            position: fixed;
+            width: 200px;
+            height: 200px;
+            background: radial-gradient(circle, rgba(255, 0, 60, 0.05) 0%, transparent 70%);
+            border-radius: 50%;
+            pointer-events: none;
+            z-index: 100;
+            transform: translate(-50%, -50%);
+            transition: transform 0.1s ease;
+        }
+        
+        /* Mobile responsiveness */
+        @media (max-width: 768px) {
+            .content-row {
+                flex-direction: column;
+                gap: 20px;
+            }
+            
+            .main-card {
+                width: 95%;
+                padding: 25px 20px;
+            }
+            
+            .gamertag {
+                font-size: 2.5rem;
+            }
+            
+            .quote {
+                font-size: 0.9rem;
+                padding: 5px 10px;
+            }
+            
+            .bio {
+                font-size: 0.85rem;
+                text-align: center;
+            }
+            
+            .game-tags {
+                justify-content: center;
+            }
+            
+            .social-links {
+                gap: 12px;
+            }
+            
+            .social-icon {
+                width: 35px;
+                height: 35px;
+                font-size: 1rem;
+            }
+            
+            .music-player {
+                max-width: 100%;
+            }
+        }
+        
+        @media (max-width: 480px) {
+            .container {
+                padding: 10px;
+            }
+            
+            .main-card {
+                padding: 20px 15px;
+                gap: 15px;
+            }
+            
+            .gamertag {
+                font-size: 2rem;
+            }
+            
+            .quote {
+                font-size: 0.85rem;
+            }
+            
+            .game-tags {
+                gap: 8px;
+            }
+            
+            .game-tag {
+                padding: 5px 10px;
+                font-size: 0.75rem;
+            }
+            
+            .social-links {
+                gap: 10px;
+            }
+            
+            .social-icon {
+                width: 32px;
+                height: 32px;
+                font-size: 0.9rem;
+            }
+        }
+    </style>
+</body>
+</html>
